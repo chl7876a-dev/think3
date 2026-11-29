@@ -254,6 +254,7 @@ const F = {
   define: {name:"개념 정의", guide:"추상적 개념의 의미를 스스로 정의하게 하는 질문. 예: '공정하다'는 건 무엇일까?"},
   choice: {name:"나의 선택", guide:"구체적 딜레마 상황에서 나라면 무엇을 고르고 왜 그런지 묻는 질문. 예: 연봉 높은 회사와 성장하는 회사, 하나만 고른다면?"},
   recall: {name:"돌아보기", guide:"최근의 구체적 경험·기억을 떠올리게 하는 질문. 예: 최근 한 달 동안 시간 가는 줄 몰랐던 순간은 언제였나?"},
+  observe:{name:"관찰", guide:"오늘 일상에서 직접 겪거나 떠올릴 수 있는 불편함·행동·소비를 관찰하게 하는 질문. 예: 최근 돈을 내고도 전혀 아깝지 않았던 서비스는 무엇이고, 왜였을까?"},
   mydef:  {name:"나에게 ~란", guide:"추상적 가치를 '나에게' 기준으로 정의하게 하는 질문. 예: 나에게 '성공'이란 어떤 모습일까?"}
 };
 const GROUPS = [
@@ -263,8 +264,12 @@ const GROUPS = [
     formats:[F.recall, F.choice, F.mydef, F.whatif] },
   { id:"money", name:"돈·경제",
     note:"돈과 경제를 '내 삶의 판단'과 연결하는 질문이다. 특정 종목·상품·지역 추천이나 투자 권유는 절대 하지 마라. 확실하지 않은 최신 시세·수치를 지어내지 마라. terms는 이 분야 상식이 쌓이도록 꼭 알아둘 경제·금융 용어 2~4개(예: 복리, 인플레이션, PER, 전세가율, 분산투자, 기회비용).",
-    cats:["경제 기초","주식·투자","부동산·주거","돈 관리·소비 습관","일·커리어·연봉","창업·비즈니스","세금·연금·복지"],
+    cats:["경제 기초","주식·투자","부동산·주거","돈 관리·소비 습관","일·커리어·연봉","세금·연금·복지"],
     formats:[F.choice, F.issue, F.why, F.define, F.whatif] },
+  { id:"startup", name:"창업·비즈니스",
+    note:"창업가처럼 생각하는 힘을 기르는 질문이다. 직장인·학생 누구든 '문제를 발견하고, 고객을 이해하고, 돈이 되는 구조를 설계하는' 관점으로 일상을 보게 하라. 실제 기업을 언급할 때는 누구나 아는 일반적인 사실만 쓰고 매출·투자금·연도 같은 수치는 쓰지 마라. 확실하지 않으면 '어느 배달앱', '가상의 카페 A'처럼 가상의 사례로 써라. terms는 창업·마케팅에서 꼭 알아야 할 실제 용어 2~3개(예: MVP, PMF, CAC, LTV, 리텐션, 피벗, 페르소나, 전환율).",
+    cats:["문제 발견(일상의 불편함)","고객 이해","아이디어와 가설 검증","돈 버는 구조(비즈니스 모델)","마케팅·브랜딩","실행과 실패","팀·리더십","창업가의 의사결정"],
+    formats:[F.observe, F.choice, F.whatif, F.why, F.issue] },
   { id:"society", name:"사회·세상",
     note:"요즘 사회에서 실제로 논의되는 쟁점을 다룬다. 확실하지 않은 최신 수치·사건을 지어내지 말고, 확실하지 않으면 오래 이어지는 쟁점(고령화, 저출생, 플랫폼 노동, 기후 대응, AI 규제 등)으로 다뤄라. 정치적으로 한쪽 입장을 유도하지 마라.",
     cats:["사회 이슈","국제·세계","미디어·SNS","교육","도시·공간","AI·인공지능","일과 노동"],
@@ -317,18 +322,33 @@ function dayIndex(dateStr){
   const [y,m,d] = dateStr.split("-").map(Number);
   return Math.floor(Date.UTC(y,m-1,d)/86400000);
 }
+/* 12일 주기 패턴: '나' 3번, '창업' 3번, 세상을 보는 영역 6번
+   → 나 25% · 창업 25% · 세상 시야 50% (나와 창업은 4일마다, 다른 영역은 6~12일마다) */
+const PATTERN = ["me","startup","society","money","me","startup","law","knowledge","me","startup","society","life"];
+// 법 영역에서 같은 사실 재료가 돌아와도 매번 다른 질문이 나오도록 바꿔 끼우는 관점
+const PERSPECTIVES = ["평범한 시민의 입장에서","피해를 입은 사람의 입장에서","법을 만드는 국회의원이라면","판결을 내리는 판사라면","잘못을 저지른 사람의 가족이라면","10년 뒤 내 아이에게 설명해야 한다면","이 제도가 없는 나라에 산다면"];
 function topicFor(dateStr){
   const i = dayIndex(dateStr);
-  const g = GROUPS[i % GROUPS.length];
-  const turn = Math.floor(i / GROUPS.length);          // 이 영역이 몇 번째로 돌아왔는지
+  const P = PATTERN.length, slot = ((i % P) + P) % P;
+  const gid = PATTERN[slot];
+  const g = GROUPS.find(x=>x.id===gid);
+  // 이 영역이 지금까지 몇 번째로 등장했는지
+  const perCycle = PATTERN.filter(x=>x===gid).length;
+  const turn = Math.floor(i / P) * perCycle + PATTERN.slice(0, slot).filter(x=>x===gid).length;
   const category = g.cats[turn % g.cats.length];
-  let format = g.formats[turn % g.formats.length], seed = null;
+  let format = g.formats[turn % g.formats.length], seed = null, perspective = null, scenario = false;
   if (g.id === "law"){
-    const pool = LAW_SEEDS.filter(x=>x.cat===category);
-    seed = pool[Math.floor(turn / g.cats.length) % pool.length];
+    const round = Math.floor(turn / g.cats.length);      // 이 분야가 몇 번째로 돌아왔는지
+    if (["도덕 딜레마","정의와 공정"].includes(category) && round % 2 === 1){
+      scenario = true;                                     // 홀수 회차: 실제 사실 없이 '가상 상황' 딜레마를 새로 창작
+    } else {
+      const pool = LAW_SEEDS.filter(x=>x.cat===category);
+      seed = pool[Math.floor(round / (["도덕 딜레마","정의와 공정"].includes(category)?2:1)) % pool.length];
+      if (!["도덕 딜레마","정의와 공정"].includes(category)) perspective = PERSPECTIVES[round % PERSPECTIVES.length];
+    }
     if (category === "도덕 딜레마") format = F.choice;   // 딜레마는 항상 '나라면 무엇을 고를까'
   }
-  return { group:g, category, format, seed };
+  return { group:g, category, format, seed, perspective, scenario };
 }
 function prettyDate(s){
   const [y,m,d]=s.split("-").map(Number);
@@ -446,10 +466,17 @@ ${topic.seed.fact}
 
 [사실 관련 절대 규칙 — 할루시네이션 금지]
 - 질문은 반드시 위 주제(${topic.seed.topic})를 다룬다.
+${topic.perspective ? `- 오늘의 관점: "${topic.perspective}" — 질문은 이 관점에서 생각하게 만들어라. 그래야 같은 주제라도 지난번과 다른 질문이 된다.` : `- 지난번과 다른 각도(다른 등장인물, 다른 조건, 다른 규모)로 변형해서 물어라.`}
 - context에는 위 [확인된 사실]의 내용만 쉬운 말로 옮겨 써라. 여기에 없는 조문 번호, 금액, 연도, 통계, 판례, 사건 이름, 사람 이름, 다른 나라 사례를 절대 추가하지 마라.
 - terms의 설명도 일반적인 뜻풀이만 하고, 구체적 수치·조문·연도를 넣지 마라. 확실하지 않은 용어는 넣지 마라.
 - 질문은 사실을 맞히는 퀴즈가 아니라, 이 사실 앞에서 '나는 어떻게 판단하는 사람인가'를 드러내는 질문이어야 한다.
   좋은 예: "길에 꽁초를 버린 사람, 벌금이 맞을까 한 번 경고가 맞을까?" / "레버를 당겨 1명을 희생시킬 건가요, 그대로 둘 건가요?"
+` : ""}${topic.scenario ? `
+[오늘은 '가상 상황' 딜레마를 새로 창작하는 날]
+- 실제 사건·법·통계·인물을 쓰지 말고, 일상(회사, 학교, 가족, 친구, 동네)에서 일어날 법한 '가상의 상황'을 직접 만들어라.
+- 두 선택지 모두 피치 못할 이유가 있어서 어느 쪽도 쉽게 고를 수 없어야 한다. 정답이 뻔하면 실패다.
+- context 첫머리에 "가상의 상황입니다."라고 밝히고, 상황을 2~3문장으로 생생하게 설명하라.
+  좋은 예: "팀장인 내가 성과는 최고지만 동료를 괴롭히는 팀원을 발견했다. 그를 내보내면 프로젝트가 무너진다."
 ` : ""}
 
 [절대 조건 — 분야 지키기]
@@ -506,6 +533,8 @@ function aiAnswerPrompt(day){
     ? `\n[중요] 이 질문은 개인 성찰 질문이다. AI인 네 경험을 지어내지 말고, '30대 직장인 지민(가상의 인물)'처럼 평범한 한 사람이 자기 이야기를 구조적으로 쓴 예시 답안으로 써라. 1인칭으로 쓰되, 성찰 질문답게 구체적인 자기 경험과 깨달음이 드러나야 한다.\n`
     : day.group === "law"
     ? `\n[중요 — 할루시네이션 금지]\n이 답변에서 사실로 쓸 수 있는 것은 아래 [확인된 사실]뿐이다. 조문 번호·금액·연도·통계·판례·사건명·인물명을 새로 지어내지 마라. 예시(example)는 반드시 "(가상의 예시)"로 밝힌 일상 장면으로 써라. 정치적으로 한쪽 입장을 정답처럼 말하지 마라.\n[확인된 사실] ${day.seed ? day.seed.fact : "(없음 — 일반적인 생각만 써라)"}\n\n[추가 항목 lens] 사용자가 쓴 아래 글을 읽고, 사용자의 판단이 '결과 중시(공리주의: 더 많은 사람에게 더 좋은 결과)', '원칙 중시(의무론: 결과와 상관없이 지켜야 할 규칙과 권리)', '관계·배려 중시(배려 윤리)', '공정·절차 중시' 중 어디에 가까운지 2~3문장으로 설명하라. 단정하지 말고 "~에 가까워 보여요"처럼 쓰고, 사용자 글의 표현을 근거로 인용하라. 사용자 글이 비었거나 판단이 드러나지 않으면 lens는 빈 문자열.\n사용자의 글: """${day.answer || ""}"""\nJSON에 "lens":"..." 필드를 추가하라.\n`
+    : day.group === "startup"
+    ? `\n[중요] 실제 기업의 매출·투자금·연도 같은 수치를 지어내지 마라. 확실하지 않으면 가상의 사례로 쓰고 "(가상의 예시)"라고 밝혀라.\n[추가 항목 next_step] 이 생각을 실제로 검증해볼 수 있는, 오늘 바로 할 수 있는 아주 작은 행동 1문장 (예: "주변 3명에게 ~을 물어보기"). JSON에 "next_step":"..." 필드를 추가하라.\n`
     : day.group === "money"
     ? `\n[중요] 특정 종목·상품·지역 추천이나 투자 권유를 하지 마라. 확실하지 않은 시세·수치를 지어내지 마라. 돈에 대한 판단 기준과 원칙을 중심으로 써라.\n`
     : "";
@@ -517,7 +546,7 @@ ${extra}
 - summary: 내 답을 한 문장(30자 이내)으로. "나는 ~다." 형태.
 - point: 첫 문장에 핵심 주장(두괄식). "나는 ~라고 생각한다."처럼 입장이 분명해야 하고, '~일 수도 있다' 같은 흐린 표현 금지. 1~2문장.
 - reasons: 서로 겹치지 않는 이유 정확히 2개. 각 이유는 {"title": 10자 이내 소제목, "text": "첫째, ~이기 때문이다." / "둘째, ~" 로 시작하는 1~2문장}.
-- example: 이유를 증명하는 구체적 장면 1개. "예를 들어"로 시작하고 누가·언제·어디서·무엇을·어떻게·왜가 모두 드러나게 3~4문장. 확실하지 않은 통계·고유명사를 지어내지 말고, 가상의 예시라면 "(가상의 예시)"라고 밝혀라.
+- example: 이유를 증명하는 구체적 장면 1개. "예를 들어"로 시작하고 누가·언제·어디서·무엇을·어떻게·왜가 모두 드러나게 3~4문장. 경험담이라면 STAR 순서(상황 → 해야 했던 일 → 한 행동 → 결과)로 써라. 확실하지 않은 통계·고유명사를 지어내지 말고, 가상의 예시라면 "(가상의 예시)"라고 밝혀라.
 - counter: 예상되는 반론 1문장 + 그에 대한 짧은 재반박 1문장. "물론 ~라는 반론도 있다. 하지만 ~" 형태.
 - conclusion: "그래서"로 시작해, 처음 주장을 한 단계 발전시켜 다시 정리하는 1~2문장.
 - wh: 위 example 속 육하원칙 요소를 각각 짧게(15자 이내) 뽑아라.
@@ -545,7 +574,7 @@ ${day.answer || "(빈 글)"}
 - reason(이유의 논리)
   5: 서로 다른 이유 2개 이상, 각각 주장과 논리적으로 연결 / 3: 이유 1개, 또는 2개지만 하나가 약함 / 1: 이유 없음, 또는 주장 반복
 - example(예시의 구체성)
-  5: 특정 인물·시간·장소가 있는 구체적 장면 / 3: "예를 들어 사람들은 ~" 같은 일반론 수준 / 1: 예시 없음
+  5: 특정 인물·시간·장소가 있는 구체적 장면(경험담이면 상황→과제→행동→결과가 드러남) / 3: "예를 들어 사람들은 ~" 같은 일반론 수준 / 1: 예시 없음
 - structure(구조와 흐름)
   5: 주장→이유→예시→결론 순서가 뚜렷하고 "왜냐하면/예를 들어/그래서" 같은 연결어 사용, 군더더기 없음 / 3: 요소는 있지만 순서가 섞였거나 결론이 없음 / 1: 생각나는 대로 나열
 - wh(육하원칙 충실도)
@@ -588,10 +617,13 @@ async function ensureToday(){
   if (busy.q) return;
   busy.q = true;
   try{
-    const recent = Object.values(DB.days).filter(d=>d.question).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,40).map(d=>d.question);
+    const past = Object.values(DB.days).filter(d=>d.question).sort((a,b)=>b.date.localeCompare(a.date));
+    const sameSeed = topic.seed ? past.filter(d=>d.seed && d.seed.topic===topic.seed.topic) : [];
+    const sameCat = past.filter(d=>d.category===topic.category);
+    const recent = [...new Set([...sameSeed, ...sameCat.slice(0,30), ...past.slice(0,40)].map(d=>d.question))].slice(0,80);
     const r = await gemini(questionPrompt(date, topic, recent), 1.0);
     if (!r.question) throw new ApiError("질문을 만들지 못했어요. 다시 시도해 주세요.");
-    DB.days[date] = { date, group:topic.group.id, category:topic.category, format:topic.format.name, seed: topic.seed || null,
+    DB.days[date] = { date, group:topic.group.id, category:topic.category, format:topic.format.name, seed: topic.seed || null, perspective: topic.perspective || null, scenario: !!topic.scenario,
       question:String(r.question).trim(), context:String(r.context||"").trim(),
       terms:Array.isArray(r.terms)? r.terms.filter(t=>t&&t.term).slice(0,4) : [],
       tags:Array.isArray(r.tags)? r.tags.map(t=>String(t).replace(/^#/,"").trim()).filter(Boolean).slice(0,2) : [] };
@@ -671,7 +703,7 @@ function questionCard(day, {showTerms=true, openTerms=false}={}){
     <h1 class="question">${esc(day.question)}</h1>
     ${(day.tags||[]).length?`<div class="tags">${day.tags.map(t=>`<span>#${esc(t)}</span>`).join("")}</div>`:""}
     ${day.context?`<p class="context">${esc(day.context)}</p>`:""}
-    ${day.group==="law"?`<p class="factnote">법·제도 내용은 이해를 돕기 위한 일반 설명이며 법률 자문이 아니에요. 법은 바뀔 수 있으니 정확한 조문은 <a href="https://www.law.go.kr" target="_blank" rel="noopener">국가법령정보센터</a>에서 확인하세요.</p>`:""}
+    ${day.group==="law" && !day.scenario?`<p class="factnote">법·제도 내용은 이해를 돕기 위한 일반 설명이며 법률 자문이 아니에요. 법은 바뀔 수 있으니 정확한 조문은 <a href="https://www.law.go.kr" target="_blank" rel="noopener">국가법령정보센터</a>에서 확인하세요.</p>`:""}
     ${showTerms && terms.length ? `<details class="terms" ${openTerms?"open":""}>
       <summary>용어 풀이 <span class="n">${terms.length}</span></summary>
       ${terms.map(t=>`<div class="term"><b>${esc(t.term)}</b><p>${esc(t.meaning)}</p>${t.example?`<p class="ex">예) ${esc(t.example)}</p>`:""}</div>`).join("")}
@@ -710,6 +742,7 @@ function resultBlocks(day){
       <div class="prep"><div class="lab">POINT · 다시 주장</div><p>${esc(a.conclusion)}</p></div>
       </div>
       ${a.lens?`<div class="tip" style="margin-top:20px"><b>내 판단 방식</b>${esc(a.lens)}</div>`:""}
+      ${a.next_step?`<div class="tip" style="margin-top:20px"><b>오늘 해볼 작은 검증</b>${esc(a.next_step)}</div>`:""}
       ${a.wh?`<div class="wh">${Object.entries(a.wh).map(([k,v])=>`<div><b>${esc(k)}</b>${esc(v)}</div>`).join("")}</div>`:""}`;
   } else if (busy["ai"+date]){
     html += `<div class="thinking"><i></i>${day.group==="me"?"내 글을 읽고 질문을 고르고 있어요":"구조적인 답변을 쓰고 있어요"}</div><div class="skeleton"></div><div class="skeleton" style="width:80%"></div><div class="skeleton" style="width:90%"></div>`;
@@ -780,7 +813,7 @@ const GUIDE = `<details class="card guide"><summary>구조적으로 쓰는 법 �
   <ol>
     <li><b>P 주장</b> — 첫 문장에 내 결론부터. "나는 ~라고 생각한다."</li>
     <li><b>R 이유</b> — "왜냐하면 ~이기 때문이다." 1~2개면 충분.</li>
-    <li><b>E 예시</b> — 누가·언제·어디서·무엇을·어떻게·왜가 보이는 구체적 장면.</li>
+    <li><b>E 예시</b> — 누가·언제·어디서·무엇을·어떻게·왜가 보이는 구체적 장면. 내 경험이라면 <b>STAR</b> 순서로: 상황 → 해야 했던 일 → 내가 한 행동 → 결과.</li>
     <li><b>P 다시 주장</b> — "그래서 나는 ~" 로 한 단계 발전시켜 마무리.</li>
   </ol>
   <p style="margin:8px 0 0">3분은 짧아요. 완벽한 문장보다 <b>결론 먼저</b>만 지켜도 충분해요.</p>
@@ -929,7 +962,7 @@ function renderSettings(){
   <section class="card">
     <button class="btn danger" data-act="reset">모든 기록 삭제</button>
   </section>
-  <p class="muted" style="text-align:center">3분 생각 · v1.5</p>`;
+  <p class="muted" style="text-align:center">3분 생각 · v1.6</p>`;
   if (s.apiKey && s.model) fillModels(false);
   $("#model").addEventListener("change", e=>{ DB.settings.model=e.target.value; save(); toast("모델을 바꿨어요: "+e.target.value); });
   $("#importFile").addEventListener("change", importFile);
