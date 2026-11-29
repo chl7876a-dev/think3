@@ -264,12 +264,16 @@ const GROUPS = [
     formats:[F.recall, F.choice, F.mydef, F.whatif] },
   { id:"money", name:"돈·경제",
     note:"돈과 경제를 '내 삶의 판단'과 연결하는 질문이다. 특정 종목·상품·지역 추천이나 투자 권유는 절대 하지 마라. 확실하지 않은 최신 시세·수치를 지어내지 마라. terms는 이 분야 상식이 쌓이도록 꼭 알아둘 경제·금융 용어 2~4개(예: 복리, 인플레이션, PER, 전세가율, 분산투자, 기회비용).",
-    cats:["경제 기초","주식·투자","부동산·주거","돈 관리·소비 습관","일·커리어·연봉","세금·연금·복지"],
+    cats:["경제 기초","주식·투자","부동산·주거","돈 관리·소비 습관","물가와 금리","세금·연금·복지"],
     formats:[F.choice, F.issue, F.why, F.define, F.whatif] },
-  { id:"startup", name:"창업·비즈니스",
-    note:"창업가처럼 생각하는 힘을 기르는 질문이다. 직장인·학생 누구든 '문제를 발견하고, 고객을 이해하고, 돈이 되는 구조를 설계하는' 관점으로 일상을 보게 하라. 실제 기업을 언급할 때는 누구나 아는 일반적인 사실만 쓰고 매출·투자금·연도 같은 수치는 쓰지 마라. 확실하지 않으면 '어느 배달앱', '가상의 카페 A'처럼 가상의 사례로 써라. terms는 창업·마케팅에서 꼭 알아야 할 실제 용어 2~3개(예: MVP, PMF, CAC, LTV, 리텐션, 피벗, 페르소나, 전환율).",
-    cats:["문제 발견(일상의 불편함)","고객 이해","아이디어와 가설 검증","돈 버는 구조(비즈니스 모델)","마케팅·브랜딩","실행과 실패","팀·리더십","창업가의 의사결정"],
-    formats:[F.observe, F.choice, F.whatif, F.why, F.issue] },
+  { id:"work", name:"일·커리어",
+    note:"직장인·학생·창업 준비생 누구나 '나는 왜 이 일을 하는가, 어떻게 일하고 싶은가'를 돌아보게 하는 질문이다. 특정 진로(창업 등)를 정답처럼 유도하지 마라. 실제 기업의 수치·연도를 지어내지 마라. terms는 0~2개, 꼭 필요할 때만.",
+    cats:["내가 일하는 이유","직장 선택과 이직","조직과 동료","성장과 배움","창업과 도전","리더십","실행과 실패","일과 삶의 균형"],
+    formats:[F.recall, F.choice, F.whatif, F.why, F.issue] },
+  { id:"market", name:"시장·마케팅",
+    note:"시장을 보는 눈을 키우는 질문이다. 용어 암기나 지식 퀴즈 금지. 누구나 일상에서 실제로 마주치는 제품·서비스·광고·가게·가격·유행을 소재로 '왜 이게 팔릴까 / 왜 이렇게 만들었을까 / 나라면 어떻게 팔까'를 생각하게 하라. 실제 기업을 언급할 때는 누구나 아는 일반적인 사실만 쓰고 매출·점유율·연도 같은 수치는 쓰지 마라. 확실하지 않으면 '어느 편의점', '한 카페'처럼 일반화하라. terms는 0~2개, 질문을 이해하는 데 꼭 필요할 때만.",
+    cats:["잘 팔리는 이유","소비자 심리","브랜드","광고와 콘텐츠","가격의 비밀","유행과 트렌드 읽기","플랫폼과 유통","일상의 불편함(문제 발견)","고객은 누구인가"],
+    formats:[F.observe, F.why, F.choice, F.whatif, F.issue] },
   { id:"society", name:"사회·세상",
     note:"요즘 사회에서 실제로 논의되는 쟁점을 다룬다. 확실하지 않은 최신 수치·사건을 지어내지 말고, 확실하지 않으면 오래 이어지는 쟁점(고령화, 저출생, 플랫폼 노동, 기후 대응, AI 규제 등)으로 다뤄라. 정치적으로 한쪽 입장을 유도하지 마라.",
     cats:["사회 이슈","국제·세계","미디어·SNS","교육","도시·공간","AI·인공지능","일과 노동"],
@@ -322,9 +326,9 @@ function dayIndex(dateStr){
   const [y,m,d] = dateStr.split("-").map(Number);
   return Math.floor(Date.UTC(y,m-1,d)/86400000);
 }
-/* 12일 주기 패턴: '나' 3번, '창업' 3번, 세상을 보는 영역 6번
-   → 나 25% · 창업 25% · 세상 시야 50% (나와 창업은 4일마다, 다른 영역은 6~12일마다) */
-const PATTERN = ["me","startup","society","money","me","startup","law","knowledge","me","startup","society","life"];
+/* 8일 주기: 8개 영역이 하루씩 똑같은 비율(각 12.5%)로 돌아간다.
+   비슷한 영역(나↔일, 시장↔돈)은 서로 멀리 떨어뜨려 배치 → 특정 분야로 쏠리지 않음 */
+const PATTERN = ["me","society","market","knowledge","work","law","money","life"];
 // 법 영역에서 같은 사실 재료가 돌아와도 매번 다른 질문이 나오도록 바꿔 끼우는 관점
 const PERSPECTIVES = ["평범한 시민의 입장에서","피해를 입은 사람의 입장에서","법을 만드는 국회의원이라면","판결을 내리는 판사라면","잘못을 저지른 사람의 가족이라면","10년 뒤 내 아이에게 설명해야 한다면","이 제도가 없는 나라에 산다면"];
 function topicFor(dateStr){
@@ -454,6 +458,7 @@ function parseJSON(t){
 /* ---------- 프롬프트 ---------- */
 function questionPrompt(date, topic, recent){
   return `너는 사람들의 사고력과 시야를 넓혀주는 '오늘의 질문'을 만드는 출제자다.
+이 앱의 목적: 사용자가 '나'를 알아가고, 세상(사회·시장·과학·인문)을 보는 눈을 키우고, 그 생각을 구조적인 글로 쓰는 힘을 기르는 것. 사용자는 학생·직장인·창업 준비생 등 다양하다. 모든 질문은 이 목적에 맞아야 한다.
 오늘 날짜: ${date}
 오늘의 영역: ${topic.group.name}
 오늘의 분야: ${topic.category}
@@ -533,8 +538,10 @@ function aiAnswerPrompt(day){
     ? `\n[중요] 이 질문은 개인 성찰 질문이다. AI인 네 경험을 지어내지 말고, '30대 직장인 지민(가상의 인물)'처럼 평범한 한 사람이 자기 이야기를 구조적으로 쓴 예시 답안으로 써라. 1인칭으로 쓰되, 성찰 질문답게 구체적인 자기 경험과 깨달음이 드러나야 한다.\n`
     : day.group === "law"
     ? `\n[중요 — 할루시네이션 금지]\n이 답변에서 사실로 쓸 수 있는 것은 아래 [확인된 사실]뿐이다. 조문 번호·금액·연도·통계·판례·사건명·인물명을 새로 지어내지 마라. 예시(example)는 반드시 "(가상의 예시)"로 밝힌 일상 장면으로 써라. 정치적으로 한쪽 입장을 정답처럼 말하지 마라.\n[확인된 사실] ${day.seed ? day.seed.fact : "(없음 — 일반적인 생각만 써라)"}\n\n[추가 항목 lens] 사용자가 쓴 아래 글을 읽고, 사용자의 판단이 '결과 중시(공리주의: 더 많은 사람에게 더 좋은 결과)', '원칙 중시(의무론: 결과와 상관없이 지켜야 할 규칙과 권리)', '관계·배려 중시(배려 윤리)', '공정·절차 중시' 중 어디에 가까운지 2~3문장으로 설명하라. 단정하지 말고 "~에 가까워 보여요"처럼 쓰고, 사용자 글의 표현을 근거로 인용하라. 사용자 글이 비었거나 판단이 드러나지 않으면 lens는 빈 문자열.\n사용자의 글: """${day.answer || ""}"""\nJSON에 "lens":"..." 필드를 추가하라.\n`
-    : day.group === "startup"
-    ? `\n[중요] 실제 기업의 매출·투자금·연도 같은 수치를 지어내지 마라. 확실하지 않으면 가상의 사례로 쓰고 "(가상의 예시)"라고 밝혀라.\n[추가 항목 next_step] 이 생각을 실제로 검증해볼 수 있는, 오늘 바로 할 수 있는 아주 작은 행동 1문장 (예: "주변 3명에게 ~을 물어보기"). JSON에 "next_step":"..." 필드를 추가하라.\n`
+    : day.group === "market"
+    ? `\n[중요] 실제 기업의 매출·점유율·연도 같은 수치를 지어내지 마라. 확실하지 않으면 "(가상의 예시)"로 밝혀라. 용어 설명이 아니라 '시장을 이렇게 읽는다'는 관찰과 추론을 보여줘라.\n[추가 항목 next_step] 이번 주 일상에서 직접 관찰해볼 과제 1문장 (예: "편의점 계산대 옆에 어떤 상품이 놓여 있는지, 왜 거기 있는지 살펴보기"). JSON에 "next_step":"..." 필드를 추가하라.\n`
+    : day.group === "work"
+    ? `\n[중요] 특정 진로를 정답처럼 말하지 마라. 실제 기업의 수치를 지어내지 마라.\n[추가 항목 next_step] 내 일을 돌아보기 위해 이번 주 해볼 수 있는 아주 작은 행동 1문장 (예: "이번 주 가장 몰입했던 업무 30분을 메모해 보기"). JSON에 "next_step":"..." 필드를 추가하라.\n`
     : day.group === "money"
     ? `\n[중요] 특정 종목·상품·지역 추천이나 투자 권유를 하지 마라. 확실하지 않은 시세·수치를 지어내지 마라. 돈에 대한 판단 기준과 원칙을 중심으로 써라.\n`
     : "";
@@ -742,7 +749,7 @@ function resultBlocks(day){
       <div class="prep"><div class="lab">POINT · 다시 주장</div><p>${esc(a.conclusion)}</p></div>
       </div>
       ${a.lens?`<div class="tip" style="margin-top:20px"><b>내 판단 방식</b>${esc(a.lens)}</div>`:""}
-      ${a.next_step?`<div class="tip" style="margin-top:20px"><b>오늘 해볼 작은 검증</b>${esc(a.next_step)}</div>`:""}
+      ${a.next_step?`<div class="tip" style="margin-top:20px"><b>${day.group==="market"?"이번 주 관찰 과제":"이번 주 작은 실천"}</b>${esc(a.next_step)}</div>`:""}
       ${a.wh?`<div class="wh">${Object.entries(a.wh).map(([k,v])=>`<div><b>${esc(k)}</b>${esc(v)}</div>`).join("")}</div>`:""}`;
   } else if (busy["ai"+date]){
     html += `<div class="thinking"><i></i>${day.group==="me"?"내 글을 읽고 질문을 고르고 있어요":"구조적인 답변을 쓰고 있어요"}</div><div class="skeleton"></div><div class="skeleton" style="width:80%"></div><div class="skeleton" style="width:90%"></div>`;
@@ -962,7 +969,7 @@ function renderSettings(){
   <section class="card">
     <button class="btn danger" data-act="reset">모든 기록 삭제</button>
   </section>
-  <p class="muted" style="text-align:center">3분 생각 · v1.6</p>`;
+  <p class="muted" style="text-align:center">3분 생각 · v1.7</p>`;
   if (s.apiKey && s.model) fillModels(false);
   $("#model").addEventListener("change", e=>{ DB.settings.model=e.target.value; save(); toast("모델을 바꿨어요: "+e.target.value); });
   $("#importFile").addEventListener("change", importFile);
