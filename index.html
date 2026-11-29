@@ -55,6 +55,7 @@ header.top{display:flex;align-items:baseline;justify-content:space-between;margi
 .chip{display:inline-flex;align-items:center;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid rgba(217,119,87,.35);color:var(--accent);background:transparent}
 .chip.gray{border-color:var(--line-2);color:var(--text-2)}
 .q-label{font-size:12.5px;font-weight:600;color:var(--text-3);letter-spacing:.04em;margin-bottom:8px}
+.factnote{font-size:12.5px;color:var(--text-3);margin:12px 0 0;line-height:1.6}
 .tags{display:flex;gap:10px;flex-wrap:wrap;margin:-4px 0 14px;font-size:13px;color:var(--text-3)}
 .question{font-family:var(--serif);font-size:26px;line-height:1.42;font-weight:600;letter-spacing:-0.02em;margin:0 0 14px;color:#F3F1EA}
 .context{color:var(--text-2);font-size:15.5px;line-height:1.75;margin:0}
@@ -214,7 +215,8 @@ nav.tabs a.on{color:var(--text)}
 nav.tabs a.on svg{color:var(--accent)}
 .toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--raised);border:1px solid var(--line-2);color:var(--text);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .toast.show{opacity:1}
-@media (max-width:380px){ .tags{display:flex;gap:10px;flex-wrap:wrap;margin:-4px 0 14px;font-size:13px;color:var(--text-3)}
+@media (max-width:380px){ .factnote{font-size:12.5px;color:var(--text-3);margin:12px 0 0;line-height:1.6}
+.tags{display:flex;gap:10px;flex-wrap:wrap;margin:-4px 0 14px;font-size:13px;color:var(--text-3)}
 .question{font-size:23px} .timer .t{font-size:36px} .start-btn{width:96px} .wh{grid-template-columns:repeat(2,1fr)} }
 </style>
 </head>
@@ -265,8 +267,12 @@ const GROUPS = [
     formats:[F.choice, F.issue, F.why, F.define, F.whatif] },
   { id:"society", name:"사회·세상",
     note:"요즘 사회에서 실제로 논의되는 쟁점을 다룬다. 확실하지 않은 최신 수치·사건을 지어내지 말고, 확실하지 않으면 오래 이어지는 쟁점(고령화, 저출생, 플랫폼 노동, 기후 대응, AI 규제 등)으로 다뤄라. 정치적으로 한쪽 입장을 유도하지 마라.",
-    cats:["사회 이슈","정치·민주주의","국제·세계","법·윤리","미디어·SNS","교육","도시·공간","AI·인공지능"],
+    cats:["사회 이슈","국제·세계","미디어·SNS","교육","도시·공간","AI·인공지능","일과 노동"],
     formats:[F.issue, F.whatif, F.why, F.choice, F.define] },
+  { id:"law", name:"법·정치·윤리",
+    note:"실제로 존재하는 법·제도·사고실험만 다룬다. 아래 [확인된 사실]이 유일한 사실 재료다. 질문은 이 사실을 바탕으로 '나라면 어떻게 판단할까', '나는 어떤 기준을 가진 사람인가'를 드러내게 하라. 정치적으로 한쪽 입장을 유도하지 마라.",
+    cats:["생활 속 법","형벌과 처벌","헌법과 권리","정치와 선거","도덕 딜레마","정의와 공정"],
+    formats:[F.choice, F.issue, F.whatif, F.define, F.why] },
   { id:"knowledge", name:"과학·지식",
     note:"일상 속 현상을 과학적으로 추론하게 하는 질문이다. 지식 암기 퀴즈가 아니라, 몰라도 상식으로 추론해 볼 수 있어야 한다.",
     cats:["뇌과학","심리학","우주·물리학","생물·진화","지구·기후·환경","의학·건강","기술·공학","수학·논리","일상 속 화학"],
@@ -275,6 +281,32 @@ const GROUPS = [
     note:"사람이 살아가며 한 번쯤 마주하는 근본적인 질문을 쉬운 장면으로 묻는다.",
     cats:["철학","관계·사랑","가족","죽음과 삶","행복","역사","문화·예술","언어","종교·신화","미래·공상과학","음식·생활","몸·운동"],
     formats:[F.define, F.whatif, F.choice, F.why, F.issue] }
+];
+
+/* ---------- 법·정치·윤리 영역: 검증된 사실 재료 ----------
+   이 영역은 AI가 사실을 지어내지 못하도록, 사람이 확인한 사실 문장(fact)만 재료로 넘긴다.
+   AI는 이 문장 밖의 조문 번호·금액·연도·통계·판례·인명을 추가할 수 없다.
+   (사실 확인 기준일: 2026-11. 법은 바뀔 수 있으므로 숫자는 최대한 넣지 않았다) */
+const LAW_SEEDS = [
+  {cat:"생활 속 법", topic:"경범죄 처벌법", fact:"한국에는 쓰레기를 아무 곳에나 버리거나 길에서 노상방뇨를 하는 것처럼 비교적 가벼운 위반 행위를 처벌하는 '경범죄 처벌법'이 있다. 이런 행위는 보통 범칙금을 내는 방식으로 처리된다."},
+  {cat:"생활 속 법", topic:"무임승차와 무전취식", fact:"대중교통 무임승차와 무전취식(돈을 내지 않고 음식을 먹는 것)도 경범죄 처벌법의 처벌 대상에 포함된다."},
+  {cat:"생활 속 법", topic:"음주운전", fact:"한국에서 음주운전은 형사처벌 대상이며, 적발되면 운전면허 정지나 취소 같은 행정처분도 함께 받을 수 있다."},
+  {cat:"형벌과 처벌", topic:"사형제", fact:"한국은 법에 사형 제도가 남아 있지만 1997년 12월 이후 사형을 집행하지 않았다. 국제앰네스티는 10년 넘게 집행이 없다는 이유로 2007년 한국을 '실질적 사형폐지국'으로 분류했다."},
+  {cat:"형벌과 처벌", topic:"촉법소년", fact:"일정 나이 미만의 어린이·청소년은 범죄에 해당하는 행동을 해도 형사처벌(징역·벌금) 대신 소년법에 따른 보호처분을 받는다. 이 나이 기준을 낮춰야 하는지를 두고 오랫동안 논쟁이 이어지고 있다."},
+  {cat:"형벌과 처벌", topic:"정당방위", fact:"자신이나 다른 사람을 지키기 위해 부당한 공격에 맞선 행위는 '정당방위'로 인정되면 처벌받지 않는다. 다만 어디까지를 정당방위로 볼지는 상황에 따라 법원의 판단이 달라진다."},
+  {cat:"헌법과 권리", topic:"무죄 추정의 원칙", fact:"대한민국 헌법은 형사 피고인이 유죄 판결이 확정될 때까지는 무죄로 추정된다고 정하고 있다."},
+  {cat:"헌법과 권리", topic:"표현의 자유와 그 한계", fact:"대한민국 헌법은 언론·출판의 자유를 보장하면서도, 언론·출판이 다른 사람의 명예나 권리를 침해해서는 안 된다고 함께 정하고 있다."},
+  {cat:"헌법과 권리", topic:"진술거부권", fact:"대한민국 헌법은 누구도 형사상 자기에게 불리한 진술을 강요당하지 않는다고 정하고 있다. 이를 진술거부권(흔히 '묵비권')이라고 한다."},
+  {cat:"정치와 선거", topic:"선거 연령", fact:"한국은 2019년 공직선거법 개정으로 국회의원·대통령 선거 등에서 투표할 수 있는 나이를 만 19세에서 만 18세로 낮췄다."},
+  {cat:"정치와 선거", topic:"의무투표제", fact:"호주처럼 투표를 하지 않으면 벌금을 물리는 '의무투표제'를 운영하는 나라가 있다. 한국은 투표가 의무가 아니다."},
+  {cat:"정치와 선거", topic:"다수결과 기본권", fact:"민주주의는 많은 일을 다수결로 정하지만, 헌법은 다수가 원하더라도 함부로 침해할 수 없는 개인의 기본권을 보장한다."},
+  {cat:"도덕 딜레마", topic:"트롤리 딜레마", fact:"철학자 필리파 풋이 제시한 사고실험이다. 브레이크가 고장 난 전차가 선로 위 5명을 향해 달리고, 레버를 당기면 전차가 옆 선로로 바뀌어 그곳의 1명이 희생된다."},
+  {cat:"도덕 딜레마", topic:"하인츠 딜레마", fact:"심리학자 로렌스 콜버그가 도덕성 발달 연구에 사용한 이야기다. 아내가 병으로 죽어가는데, 약값이 너무 비싸 살 수 없는 하인츠가 약을 훔쳐야 하는지를 묻는다."},
+  {cat:"도덕 딜레마", topic:"경험 기계", fact:"철학자 로버트 노직이 제시한 사고실험이다. 평생 원하는 행복한 경험만 진짜처럼 느끼게 해주는 기계가 있다면 거기에 들어가겠느냐고 묻는다."},
+  {cat:"도덕 딜레마", topic:"죄수의 딜레마", fact:"게임이론의 대표적인 사례다. 두 사람이 서로 협력하면 둘 다 이득이지만, 각자 자기 이익만 생각해 배신을 고르면 결국 둘 다 손해를 보는 상황을 보여준다."},
+  {cat:"정의와 공정", topic:"무지의 베일", fact:"철학자 존 롤스는 자신이 사회에서 어떤 위치(부자·가난한 사람, 건강·장애 등)에 놓일지 모르는 상태, 즉 '무지의 베일' 뒤에서 규칙을 정해야 공정한 규칙이 나온다고 주장했다."},
+  {cat:"정의와 공정", topic:"착한 사마리아인 법", fact:"프랑스 등 일부 나라에는 위험에 처한 사람을 도울 수 있는데도 돕지 않으면 처벌하는 법이 있다. 한국에는 선의로 응급처치를 하다 생긴 결과에 대해 책임을 줄여주는 규정이 응급의료법에 있다."},
+  {cat:"정의와 공정", topic:"오멜라스를 떠나는 사람들", fact:"작가 어슐러 K. 르 귄의 단편소설로, 모두가 행복한 도시의 행복이 한 아이의 고통 위에 세워져 있다는 사실을 알게 된 사람들의 선택을 그린다."}
 ];
 
 function todayStr(d = new Date()){
@@ -289,7 +321,14 @@ function topicFor(dateStr){
   const i = dayIndex(dateStr);
   const g = GROUPS[i % GROUPS.length];
   const turn = Math.floor(i / GROUPS.length);          // 이 영역이 몇 번째로 돌아왔는지
-  return { group:g, category: g.cats[turn % g.cats.length], format: g.formats[turn % g.formats.length] };
+  const category = g.cats[turn % g.cats.length];
+  let format = g.formats[turn % g.formats.length], seed = null;
+  if (g.id === "law"){
+    const pool = LAW_SEEDS.filter(x=>x.cat===category);
+    seed = pool[Math.floor(turn / g.cats.length) % pool.length];
+    if (category === "도덕 딜레마") format = F.choice;   // 딜레마는 항상 '나라면 무엇을 고를까'
+  }
+  return { group:g, category, format, seed };
 }
 function prettyDate(s){
   const [y,m,d]=s.split("-").map(Number);
@@ -401,6 +440,17 @@ function questionPrompt(date, topic, recent){
 오늘의 질문 형식: ${topic.format.name} — ${topic.format.guide}
 이 영역의 출제 원칙: ${topic.group.note}
 (질문 형식이 이 분야와 정말 어색하게 맞지 않을 때만 가장 가까운 형식으로 바꿔도 된다.)
+${topic.seed ? `
+[확인된 사실 — 오늘의 주제: ${topic.seed.topic}]
+${topic.seed.fact}
+
+[사실 관련 절대 규칙 — 할루시네이션 금지]
+- 질문은 반드시 위 주제(${topic.seed.topic})를 다룬다.
+- context에는 위 [확인된 사실]의 내용만 쉬운 말로 옮겨 써라. 여기에 없는 조문 번호, 금액, 연도, 통계, 판례, 사건 이름, 사람 이름, 다른 나라 사례를 절대 추가하지 마라.
+- terms의 설명도 일반적인 뜻풀이만 하고, 구체적 수치·조문·연도를 넣지 마라. 확실하지 않은 용어는 넣지 마라.
+- 질문은 사실을 맞히는 퀴즈가 아니라, 이 사실 앞에서 '나는 어떻게 판단하는 사람인가'를 드러내는 질문이어야 한다.
+  좋은 예: "길에 꽁초를 버린 사람, 벌금이 맞을까 한 번 경고가 맞을까?" / "레버를 당겨 1명을 희생시킬 건가요, 그대로 둘 건가요?"
+` : ""}
 
 [절대 조건 — 분야 지키기]
 - 질문의 핵심 주제는 반드시 '${topic.category}' 분야여야 한다. 다른 분야로 새면 실패다.
@@ -454,6 +504,8 @@ ${day.answer || "(빈 글)"}
 function aiAnswerPrompt(day){
   const extra = day.group === "me"
     ? `\n[중요] 이 질문은 개인 성찰 질문이다. AI인 네 경험을 지어내지 말고, '30대 직장인 지민(가상의 인물)'처럼 평범한 한 사람이 자기 이야기를 구조적으로 쓴 예시 답안으로 써라. 1인칭으로 쓰되, 성찰 질문답게 구체적인 자기 경험과 깨달음이 드러나야 한다.\n`
+    : day.group === "law"
+    ? `\n[중요 — 할루시네이션 금지]\n이 답변에서 사실로 쓸 수 있는 것은 아래 [확인된 사실]뿐이다. 조문 번호·금액·연도·통계·판례·사건명·인물명을 새로 지어내지 마라. 예시(example)는 반드시 "(가상의 예시)"로 밝힌 일상 장면으로 써라. 정치적으로 한쪽 입장을 정답처럼 말하지 마라.\n[확인된 사실] ${day.seed ? day.seed.fact : "(없음 — 일반적인 생각만 써라)"}\n\n[추가 항목 lens] 사용자가 쓴 아래 글을 읽고, 사용자의 판단이 '결과 중시(공리주의: 더 많은 사람에게 더 좋은 결과)', '원칙 중시(의무론: 결과와 상관없이 지켜야 할 규칙과 권리)', '관계·배려 중시(배려 윤리)', '공정·절차 중시' 중 어디에 가까운지 2~3문장으로 설명하라. 단정하지 말고 "~에 가까워 보여요"처럼 쓰고, 사용자 글의 표현을 근거로 인용하라. 사용자 글이 비었거나 판단이 드러나지 않으면 lens는 빈 문자열.\n사용자의 글: """${day.answer || ""}"""\nJSON에 "lens":"..." 필드를 추가하라.\n`
     : day.group === "money"
     ? `\n[중요] 특정 종목·상품·지역 추천이나 투자 권유를 하지 마라. 확실하지 않은 시세·수치를 지어내지 마라. 돈에 대한 판단 기준과 원칙을 중심으로 써라.\n`
     : "";
@@ -539,7 +591,7 @@ async function ensureToday(){
     const recent = Object.values(DB.days).filter(d=>d.question).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,40).map(d=>d.question);
     const r = await gemini(questionPrompt(date, topic, recent), 1.0);
     if (!r.question) throw new ApiError("질문을 만들지 못했어요. 다시 시도해 주세요.");
-    DB.days[date] = { date, group:topic.group.id, category:topic.category, format:topic.format.name,
+    DB.days[date] = { date, group:topic.group.id, category:topic.category, format:topic.format.name, seed: topic.seed || null,
       question:String(r.question).trim(), context:String(r.context||"").trim(),
       terms:Array.isArray(r.terms)? r.terms.filter(t=>t&&t.term).slice(0,4) : [],
       tags:Array.isArray(r.tags)? r.tags.map(t=>String(t).replace(/^#/,"").trim()).filter(Boolean).slice(0,2) : [] };
@@ -619,6 +671,7 @@ function questionCard(day, {showTerms=true, openTerms=false}={}){
     <h1 class="question">${esc(day.question)}</h1>
     ${(day.tags||[]).length?`<div class="tags">${day.tags.map(t=>`<span>#${esc(t)}</span>`).join("")}</div>`:""}
     ${day.context?`<p class="context">${esc(day.context)}</p>`:""}
+    ${day.group==="law"?`<p class="factnote">법·제도 내용은 이해를 돕기 위한 일반 설명이며 법률 자문이 아니에요. 법은 바뀔 수 있으니 정확한 조문은 <a href="https://www.law.go.kr" target="_blank" rel="noopener">국가법령정보센터</a>에서 확인하세요.</p>`:""}
     ${showTerms && terms.length ? `<details class="terms" ${openTerms?"open":""}>
       <summary>용어 풀이 <span class="n">${terms.length}</span></summary>
       ${terms.map(t=>`<div class="term"><b>${esc(t.term)}</b><p>${esc(t.meaning)}</p>${t.example?`<p class="ex">예) ${esc(t.example)}</p>`:""}</div>`).join("")}
@@ -656,6 +709,7 @@ function resultBlocks(day){
       ${a.counter?`<div class="prep"><div class="lab">COUNTER · 반론 고려</div><p>${esc(a.counter)}</p></div>`:""}
       <div class="prep"><div class="lab">POINT · 다시 주장</div><p>${esc(a.conclusion)}</p></div>
       </div>
+      ${a.lens?`<div class="tip" style="margin-top:20px"><b>내 판단 방식</b>${esc(a.lens)}</div>`:""}
       ${a.wh?`<div class="wh">${Object.entries(a.wh).map(([k,v])=>`<div><b>${esc(k)}</b>${esc(v)}</div>`).join("")}</div>`:""}`;
   } else if (busy["ai"+date]){
     html += `<div class="thinking"><i></i>${day.group==="me"?"내 글을 읽고 질문을 고르고 있어요":"구조적인 답변을 쓰고 있어요"}</div><div class="skeleton"></div><div class="skeleton" style="width:80%"></div><div class="skeleton" style="width:90%"></div>`;
@@ -875,7 +929,7 @@ function renderSettings(){
   <section class="card">
     <button class="btn danger" data-act="reset">모든 기록 삭제</button>
   </section>
-  <p class="muted" style="text-align:center">3분 생각 · v1.4</p>`;
+  <p class="muted" style="text-align:center">3분 생각 · v1.5</p>`;
   if (s.apiKey && s.model) fillModels(false);
   $("#model").addEventListener("change", e=>{ DB.settings.model=e.target.value; save(); toast("모델을 바꿨어요: "+e.target.value); });
   $("#importFile").addEventListener("change", importFile);

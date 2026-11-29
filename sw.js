@@ -1,5 +1,5 @@
 // 앱 화면 파일만 캐시 (오프라인에서도 열리게). AI 요청은 캐시하지 않음.
-const CACHE = "think3-v5";
+const CACHE = "think3-v6";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png", "icon-180.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => {
