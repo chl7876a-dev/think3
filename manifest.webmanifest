@@ -1,0 +1,16 @@
+{
+  "name": "3분 생각",
+  "short_name": "3분 생각",
+  "description": "매일 한 질문, 3분 동안 내 생각을 쓰고 AI와 비교하는 사고력 훈련 앱",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#262624",
+  "theme_color": "#262624",
+  "lang": "ko",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
